@@ -507,6 +507,28 @@ app.get('/consumirPersonajesUsuario', async (req, res) => {
 });
 
 
+
+
+//**************************GENERADOR MUNDO BAKEMONO********************* */
+
+// ==========================================
+// OBTENER TODOS LOS BAKEMONOS
+// ==========================================
+app.get('/get-bakemonos', async (req, res) => {
+  try {
+    const result = await pool.query(
+      'SELECT * FROM bakemonos ORDER BY idpersonaje DESC'
+    );
+
+    res.status(200).json(result.rows);
+
+  } catch (err) {
+    console.error('Error al obtener los bakemonos:', err);
+    res.status(500).json({ error: 'Error al obtener los bakemonos.' });
+  }
+});
+//************************************************************************* */
+
 //Insert personaje
 
 app.post('/insert-personaje', async (req, res) => {
@@ -1068,7 +1090,7 @@ app.get('/consumirPersonajesUsuarioWPF', async (req, res) => {
 });
 
 //Insert personaje OK!
-
+/*
 app.post('/insert-personajeWPF', async (req, res) => {
   const {
     nombre, dominio, raza, naturaleza, edad, ken, ki, destino, pDestino,
@@ -1186,6 +1208,126 @@ Nombre: ${nombre}
     res.status(500).json({ error: 'Error al insertar el personaje.' });
   }
 });
+*/
+
+app.post('/insert-personajeWPF', async (req, res) => {
+  const {
+    nombre, dominio, raza, naturaleza, edad, ken, ki, destino, pDestino,
+    fuerza, fortaleza, destreza, agilidad, sabiduria, presencia, principio,
+    sentidos, academisismo, alerta, atletismo, conBakemono, mentir, pilotear,
+    artesMarciales, medicina, conObjMagicos, sigilo, conEsferas, conLeyendas,
+    forja, conDemonio, conEspiritual, manejoBlaster, manejoSombras, tratoBakemono,
+    conHechiceria, medVital, medEspiritual, rayo, fuego, frio, veneno, corte,
+    energia, ventajas, apCombate, valCombate, apCombate2, valCombate2,
+    add1, valAdd1, add2, valAdd2, add3, valAdd3, add4, valAdd4,
+    imagen, inventario, dominios, kenActual, kiActual, positiva, negativa, vidaActual,
+    hechizos, consumision, iniciativa, historia, usuarioId,
+    tecEspecial, conviccion, cicatriz, notasaga, resistencia, pjPnj, notas, marca
+  } = req.body;
+
+  console.log(`
+===== INSERT PERSONAJE =====
+Usuario: ${usuarioId}
+Nombre: ${nombre}
+`);
+
+  try {
+    // 1. Insertar personaje sin imagenurl
+    const query = `
+      INSERT INTO personajes (
+        nombre, dominio, raza, naturaleza, edad, ken, ki, destino, "pDestino",
+        fuerza, fortaleza, destreza, agilidad, sabiduria, presencia, principio,
+        sentidos, academisismo, alerta, atletismo, "conBakemono", mentir, pilotear,
+        "artesMarciales", medicina, "conObjMagicos", sigilo, "conEsferas", "conLeyendas",
+        forja, "conDemonio", "conEspiritual", "manejoBlaster", "manejoSombras", "tratoBakemono",
+        "conHechiceria", "medVital", "medEspiritual", rayo, fuego, frio, veneno, corte,
+        energia, ventajas, "apCombate", "valCombate", "apCombate2", "valCombate2",
+        add1, "valAdd1", add2, "valAdd2", add3, "valAdd3", add4, "valAdd4",
+        inventario, dominios, "kenActual", "kiActual", positiva, negativa, "vidaActual",
+        hechizos, consumision, iniciativa, historia, "tecEspecial", conviccion, cicatriz,
+        notasaga, resistencia, "pjPnj", notas, marca, "usuarioId"
+      )
+      VALUES (
+        $1, $2, $3, $4, $5, $6, $7, $8, $9,
+        $10, $11, $12, $13, $14, $15, $16,
+        $17, $18, $19, $20, $21, $22, $23,
+        $24, $25, $26, $27, $28, $29,
+        $30, $31, $32, $33, $34, $35,
+        $36, $37, $38, $39, $40, $41, $42, $43,
+        $44, $45, $46, $47, $48, $49,
+        $50, $51, $52, $53, $54, $55,
+        $56, $57, $58, $59, $60, $61,
+        $62, $63, $64, $65, $66, $67,
+        $68, $69, $70, $71, $72, $73,
+        $74, $75, $76, $77
+      )
+      RETURNING idpersonaje
+    `;
+
+    const values = [
+      nombre, dominio, raza, naturaleza, edad, ken, ki, destino, pDestino,
+      fuerza, fortaleza, destreza, agilidad, sabiduria, presencia, principio,
+      sentidos, academisismo, alerta, atletismo, conBakemono, mentir, pilotear,
+      artesMarciales, medicina, conObjMagicos, sigilo, conEsferas, conLeyendas,
+      forja, conDemonio, conEspiritual, manejoBlaster, manejoSombras, tratoBakemono,
+      conHechiceria, medVital, medEspiritual, rayo, fuego, frio, veneno, corte,
+      energia, ventajas, apCombate, valCombate, apCombate2, valCombate2,
+      add1, valAdd1, add2, valAdd2, add3, valAdd3, add4, valAdd4,
+      inventario, dominios, kenActual, kiActual, positiva, negativa, vidaActual,
+      hechizos, consumision, iniciativa, historia, tecEspecial, conviccion, cicatriz,
+      notasaga, resistencia, pjPnj, notas, marca, usuarioId
+    ];
+
+    const result = await pool.query(query, values);
+    const newId = result.rows[0].idpersonaje;
+
+    let imageUrl = null;
+    let imagencloudid = null;
+
+    // 2. Subir la imagen a ImageKit
+    if (imagen) {
+      const matches = imagen.match(/^data:image\/(\w+);base64,(.+)$/);
+
+      if (!matches) {
+        return res.status(400).json({ error: 'Imagen base64 inválida.' });
+      }
+
+      const ext = matches[1];
+      const data = matches[2];
+
+      const uploadResult = await imagekit.files.upload({
+        file: `data:image/${ext};base64,${data}`,
+        fileName: `personaje_${newId}.${ext}`,
+        folder: '/personajes',
+        useUniqueFileName: false
+      });
+
+      imageUrl = uploadResult.url;
+      imagencloudid = uploadResult.fileId;
+
+      // 3. Actualizar URL e ID de ImageKit
+      await pool.query(
+        `UPDATE personajes
+         SET imagenurl = $1, imagencloudid = $2
+         WHERE idpersonaje = $3`,
+        [imageUrl, imagencloudid, newId]
+      );
+    }
+
+    // 4. Responder con éxito
+    res.status(201).json({
+      message: 'Personaje creado exitosamente.',
+      idpersonaje: newId,
+      imagenurl: imageUrl,
+      imagencloudid: imagencloudid
+    });
+
+  } catch (err) {
+    console.error('Error al insertar el personaje:', err);
+    res.status(500).json({ error: 'Error al insertar el personaje.' });
+  }
+});
+
 
 
 
@@ -4189,6 +4331,181 @@ app.post('/crearAccionesIniciales', async (req, res) => {
 });
 
 
+
+app.post('/clonar-personajeWPF', async (req, res) => {
+
+  const {
+    nombre, dominio, raza, naturaleza, edad, ken, ki, destino, pDestino,
+    fuerza, fortaleza, destreza, agilidad, sabiduria, presencia, principio,
+    sentidos, academisismo, alerta, atletismo, conBakemono, mentir, pilotear,
+    artesMarciales, medicina, conObjMagicos, sigilo, conEsferas, conLeyendas,
+    forja, conDemonio, conEspiritual, manejoBlaster, manejoSombras, tratoBakemono,
+    conHechiceria, medVital, medEspiritual, rayo, fuego, frio, veneno, corte,
+    energia, ventajas, apCombate, valCombate, apCombate2, valCombate2,
+    add1, valAdd1, add2, valAdd2, add3, valAdd3, add4, valAdd4,
+    imagenurl, imagencloudid, inventario, dominios, kenActual, kiActual,
+    positiva, negativa, vidaActual, hechizos, consumision, iniciativa,
+    historia, usuarioId, tecEspecial, conviccion, cicatriz, notasaga,
+    resistencia, pjPnj, notas, marca
+  } = req.body;
+
+  try {
+
+    const query = `
+      INSERT INTO personajes (
+        nombre, dominio, raza, naturaleza, edad, ken, ki, destino, "pDestino",
+        fuerza, fortaleza, destreza, agilidad, sabiduria, presencia, principio,
+        sentidos, academisismo, alerta, atletismo, "conBakemono", mentir, pilotear,
+        "artesMarciales", medicina, "conObjMagicos", sigilo, "conEsferas", "conLeyendas",
+        forja, "conDemonio", "conEspiritual", "manejoBlaster", "manejoSombras", "tratoBakemono",
+        "conHechiceria", "medVital", "medEspiritual", rayo, fuego, frio, veneno, corte,
+        energia, ventajas, "apCombate", "valCombate", "apCombate2", "valCombate2",
+        add1, "valAdd1", add2, "valAdd2", add3, "valAdd3", add4, "valAdd4",
+        imagenurl, imagencloudid,
+        inventario, dominios, "kenActual", "kiActual", positiva, negativa, "vidaActual",
+        hechizos, consumision, iniciativa, historia, "tecEspecial", conviccion, cicatriz,
+        notasaga, resistencia, "pjPnj", notas, marca, "usuarioId"
+      )
+      VALUES (
+        $1, $2, $3, $4, $5, $6, $7, $8, $9,
+        $10, $11, $12, $13, $14, $15, $16,
+        $17, $18, $19, $20, $21, $22, $23,
+        $24, $25, $26, $27, $28, $29,
+        $30, $31, $32, $33, $34, $35,
+        $36, $37, $38, $39, $40, $41, $42, $43,
+        $44, $45, $46, $47, $48, $49,
+        $50, $51, $52, $53, $54, $55,
+        $56, $57, $58, $59, $60, $61,
+        $62, $63, $64, $65, $66, $67,
+        $68, $69, $70, $71, $72, $73,
+        $74, $75, $76, $77, $78, $79
+      )
+      RETURNING idpersonaje
+    `;
+
+    const values = [
+      nombre, dominio, raza, naturaleza, edad, ken, ki, destino, pDestino,
+      fuerza, fortaleza, destreza, agilidad, sabiduria, presencia, principio,
+      sentidos, academisismo, alerta, atletismo, conBakemono, mentir, pilotear,
+      artesMarciales, medicina, conObjMagicos, sigilo, conEsferas, conLeyendas,
+      forja, conDemonio, conEspiritual, manejoBlaster, manejoSombras, tratoBakemono,
+      conHechiceria, medVital, medEspiritual, rayo, fuego, frio, veneno, corte,
+      energia, ventajas, apCombate, valCombate, apCombate2, valCombate2,
+      add1, valAdd1, add2, valAdd2, add3, valAdd3, add4, valAdd4,
+      imagenurl, imagencloudid,
+      inventario, dominios, kenActual, kiActual, positiva, negativa, vidaActual,
+      hechizos, consumision, iniciativa, historia, tecEspecial, conviccion, cicatriz,
+      notasaga, resistencia, pjPnj, notas, marca, usuarioId
+    ];
+
+    const result = await pool.query(query, values);
+
+    res.status(201).json({
+      message: 'Personaje clonado exitosamente.',
+      idpersonaje: result.rows[0].idpersonaje,
+      imagenurl: imagenurl,
+      imagencloudid: imagencloudid
+    });
+
+  } catch (err) {
+    console.error('Error al clonar personaje:', err);
+
+    res.status(500).json({
+      error: 'Error al clonar personaje.'
+    });
+  }
+});
+// CLONAR ACCIONES DE UN PERSONAJE A OTRO
+app.post('/clonarAccionesBakemono', async (req, res) => {
+
+    const { idPersonajeOriginal, idPersonajeNuevo } = req.body;
+
+    if (!idPersonajeOriginal || !idPersonajeNuevo) {
+        return res.status(400).json({
+            error: 'Faltan los IDs de los personajes'
+        });
+    }
+
+    const clientDb = await pool.connect();
+
+    try {
+
+        await clientDb.query('BEGIN');
+
+        const query = `
+            INSERT INTO acciones (
+                nombre,
+                tipo,
+                descripcion,
+                sistema,
+                rareza,
+                posicion,
+                contenedor,
+                efecto,
+                idpersonaje,
+                prioridad,
+                dominio,
+                arte,
+                ryu,
+                tiempo_invocacion,
+                nivel_ki,
+                coste_ki,
+                imagen_url
+            )
+            SELECT
+                a.nombre,
+                a.tipo,
+                a.descripcion,
+                a.sistema,
+                a.rareza,
+                a.posicion,
+                a.contenedor,
+                a.efecto,
+                $2,
+                a.prioridad,
+                a.dominio,
+                a.arte,
+                a.ryu,
+                a.tiempo_invocacion,
+                a.nivel_ki,
+                a.coste_ki,
+                a.imagen_url
+            FROM acciones a
+            WHERE a.idpersonaje = $1
+            RETURNING id;
+        `;
+
+        const resultado = await clientDb.query(query, [
+            idPersonajeOriginal,
+            idPersonajeNuevo
+        ]);
+
+        await clientDb.query('COMMIT');
+
+        res.status(201).json({
+            message: 'Acciones clonadas correctamente',
+            idPersonaje: idPersonajeNuevo,
+            cantidad: resultado.rows.length,
+            idsAccionesCreadas: resultado.rows.map(row => row.id)
+        });
+
+    } catch (err) {
+
+        await clientDb.query('ROLLBACK');
+
+        console.error(err);
+
+        res.status(500).json({
+            error: 'Error interno al clonar las acciones'
+        });
+
+    } finally {
+
+        clientDb.release();
+    }
+});
+
+
 app.post('/insertAccion', async (req, res) => {
 
   const nombre = req.body.Nombre || req.body.nombre || "Accion sin nombre";
@@ -5185,7 +5502,130 @@ app.get('/consumirPersonaje/:idPersonaje', async (req, res) => {
 
 
 
+app.post('/insert-personajeBakemonoWPF', async (req, res) => {
+  const {
+    nombre, dominio, raza, naturaleza, edad, ken, ki, destino, pDestino,
+    fuerza, fortaleza, destreza, agilidad, sabiduria, presencia, principio,
+    sentidos, academisismo, alerta, atletismo, conBakemono, mentir, pilotear,
+    artesMarciales, medicina, conObjMagicos, sigilo, conEsferas, conLeyendas,
+    forja, conDemonio, conEspiritual, manejoBlaster, manejoSombras, tratoBakemono,
+    conHechiceria, medVital, medEspiritual, rayo, fuego, frio, veneno, corte,
+    energia, ventajas, apCombate, valCombate, apCombate2, valCombate2,
+    add1, valAdd1, add2, valAdd2, add3, valAdd3, add4, valAdd4,
+    imagen, inventario, dominios, kenActual, kiActual, positiva, negativa, vidaActual,
+    hechizos, consumision, iniciativa, historia, usuarioId,
+    tecEspecial, conviccion, cicatriz, notasaga, resistencia, pjPnj, notas
+  } = req.body;
 
+  console.log(`
+===== INSERT BAKEMONO =====
+Usuario: ${usuarioId}
+Nombre: ${nombre}
+`);
+
+  try {
+    // 1. Insertar Bakemono sin imagen
+    const query = `
+      INSERT INTO bakemonos (
+        nombre, dominio, raza, naturaleza, edad, ken, ki, destino, "pDestino",
+        fuerza, fortaleza, destreza, agilidad, sabiduria, presencia, principio,
+        sentidos, academisismo, alerta, atletismo, "conBakemono", mentir, pilotear,
+        "artesMarciales", medicina, "conObjMagicos", sigilo, "conEsferas", "conLeyendas",
+        forja, "conDemonio", "conEspiritual", "manejoBlaster", "manejoSombras", "tratoBakemono",
+        "conHechiceria", "medVital", "medEspiritual", rayo, fuego, frio, veneno, corte,
+        energia, ventajas, "apCombate", "valCombate", "apCombate2", "valCombate2",
+        add1, "valAdd1", add2, "valAdd2", add3, "valAdd3", add4, "valAdd4",
+        inventario, dominios, "kenActual", "kiActual", positiva, negativa, "vidaActual",
+        hechizos, consumision, iniciativa, historia, "tecEspecial", conviccion, cicatriz,
+        notasaga, resistencia, "pjPnj", notas, "usuarioId"
+      )
+      VALUES (
+        $1, $2, $3, $4, $5, $6, $7, $8, $9,
+        $10, $11, $12, $13, $14, $15, $16,
+        $17, $18, $19, $20, $21, $22, $23,
+        $24, $25, $26, $27, $28, $29,
+        $30, $31, $32, $33, $34, $35,
+        $36, $37, $38, $39, $40, $41, $42, $43,
+        $44, $45, $46, $47, $48, $49,
+        $50, $51, $52, $53, $54, $55,
+        $56, $57, $58, $59, $60, $61,
+        $62, $63, $64, $65, $66, $67,
+        $68, $69, $70, $71, $72, $73,
+        $74, $75, $76
+      )
+      RETURNING idpersonaje
+    `;
+
+    const values = [
+      nombre, dominio, raza, naturaleza, edad, ken, ki, destino, pDestino,
+      fuerza, fortaleza, destreza, agilidad, sabiduria, presencia, principio,
+      sentidos, academisismo, alerta, atletismo, conBakemono, mentir, pilotear,
+      artesMarciales, medicina, conObjMagicos, sigilo, conEsferas, conLeyendas,
+      forja, conDemonio, conEspiritual, manejoBlaster, manejoSombras, tratoBakemono,
+      conHechiceria, medVital, medEspiritual, rayo, fuego, frio, veneno, corte,
+      energia, ventajas, apCombate, valCombate, apCombate2, valCombate2,
+      add1, valAdd1, add2, valAdd2, add3, valAdd3, add4, valAdd4,
+      inventario, dominios, kenActual, kiActual, positiva, negativa, vidaActual,
+      hechizos, consumision, iniciativa, historia, tecEspecial, conviccion, cicatriz,
+      notasaga, resistencia, pjPnj, notas, usuarioId
+    ];
+
+    const result = await pool.query(query, values);
+    const newId = result.rows[0].idpersonaje;
+
+    let imageUrl = null;
+    let imagencloudid = null;
+
+    // 2. Subir imagen a ImageKit
+    if (imagen) {
+      const matches = imagen.match(/^data:image\/(\w+);base64,(.+)$/);
+
+      if (!matches) {
+        return res.status(400).json({ error: 'Imagen base64 inválida.' });
+      }
+
+      const ext = matches[1];
+      const data = matches[2];
+
+      const nombreArchivo = `bakemono_${newId}.${ext}`;
+
+      const archivo = await toFile(
+        Buffer.from(data, 'base64'),
+        nombreArchivo
+      );
+
+      const uploadResult = await imagekit.files.upload({
+        file: archivo,
+        fileName: nombreArchivo,
+        folder: '/bakemonos',
+        useUniqueFileName: false
+      });
+
+      imageUrl = uploadResult.url;
+      imagencloudid = uploadResult.fileId;
+
+      // 3. Actualizar URL y fileId
+      await pool.query(
+        `UPDATE bakemonos
+         SET imagenurl = $1, imagencloudid = $2
+         WHERE idpersonaje = $3`,
+        [imageUrl, imagencloudid, newId]
+      );
+    }
+
+    // 4. Responder con éxito
+    res.status(201).json({
+      message: 'Bakemono creado exitosamente.',
+      idpersonaje: newId,
+      imagenurl: imageUrl,
+      imagencloudid
+    });
+
+  } catch (err) {
+    console.error('Error al insertar el Bakemono:', err);
+    res.status(500).json({ error: 'Error al insertar el Bakemono.' });
+  }
+});
 
 
 
