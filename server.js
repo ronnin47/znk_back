@@ -5502,6 +5502,7 @@ app.get('/consumirPersonaje/:idPersonaje', async (req, res) => {
 
 
 
+
 app.post('/insert-personajeBakemonoWPF', async (req, res) => {
   const {
     nombre, dominio, raza, naturaleza, edad, ken, ki, destino, pDestino,
@@ -5514,17 +5515,31 @@ app.post('/insert-personajeBakemonoWPF', async (req, res) => {
     add1, valAdd1, add2, valAdd2, add3, valAdd3, add4, valAdd4,
     imagen, inventario, dominios, kenActual, kiActual, positiva, negativa, vidaActual,
     hechizos, consumision, iniciativa, historia, usuarioId,
-    tecEspecial, conviccion, cicatriz, notasaga, resistencia, pjPnj, notas
+    tecEspecial, conviccion, cicatriz, notasaga, resistencia, pjPnj, notas,
+    localizaciones
   } = req.body;
+
+  // VALIDAR LOCALIZACIONES
+
+  const localizacionesSeguras = Array.isArray(localizaciones)
+    ? [...new Set(
+        localizaciones
+          .filter(x => typeof x === 'string')
+          .map(x => x.trim())
+          .filter(x => x.length > 0)
+      )]
+    : [];
 
   console.log(`
 ===== INSERT BAKEMONO =====
 Usuario: ${usuarioId}
 Nombre: ${nombre}
+Localizaciones: ${localizacionesSeguras.join(', ') || 'Ninguna'}
 `);
 
   try {
-    // 1. Insertar Bakemono sin imagen
+    // 1. INSERTAR BAKEMONO SIN IMAGEN
+
     const query = `
       INSERT INTO bakemonos (
         nombre, dominio, raza, naturaleza, edad, ken, ki, destino, "pDestino",
@@ -5537,7 +5552,7 @@ Nombre: ${nombre}
         add1, "valAdd1", add2, "valAdd2", add3, "valAdd3", add4, "valAdd4",
         inventario, dominios, "kenActual", "kiActual", positiva, negativa, "vidaActual",
         hechizos, consumision, iniciativa, historia, "tecEspecial", conviccion, cicatriz,
-        notasaga, resistencia, "pjPnj", notas, "usuarioId"
+        notasaga, resistencia, "pjPnj", notas, localizaciones, "usuarioId"
       )
       VALUES (
         $1, $2, $3, $4, $5, $6, $7, $8, $9,
@@ -5551,7 +5566,7 @@ Nombre: ${nombre}
         $56, $57, $58, $59, $60, $61,
         $62, $63, $64, $65, $66, $67,
         $68, $69, $70, $71, $72, $73,
-        $74, $75, $76
+        $74, $75, $76::jsonb, $77
       )
       RETURNING idpersonaje
     `;
@@ -5567,7 +5582,9 @@ Nombre: ${nombre}
       add1, valAdd1, add2, valAdd2, add3, valAdd3, add4, valAdd4,
       inventario, dominios, kenActual, kiActual, positiva, negativa, vidaActual,
       hechizos, consumision, iniciativa, historia, tecEspecial, conviccion, cicatriz,
-      notasaga, resistencia, pjPnj, notas, usuarioId
+      notasaga, resistencia, pjPnj, notas,
+      JSON.stringify(localizacionesSeguras),
+      usuarioId
     ];
 
     const result = await pool.query(query, values);
@@ -5576,12 +5593,15 @@ Nombre: ${nombre}
     let imageUrl = null;
     let imagencloudid = null;
 
-    // 2. Subir imagen a ImageKit
+    // 2. SUBIR IMAGEN A IMAGEKIT
+
     if (imagen) {
       const matches = imagen.match(/^data:image\/(\w+);base64,(.+)$/);
 
       if (!matches) {
-        return res.status(400).json({ error: 'Imagen base64 inválida.' });
+        return res.status(400).json({
+          error: 'Imagen base64 inválida.'
+        });
       }
 
       const ext = matches[1];
@@ -5604,7 +5624,8 @@ Nombre: ${nombre}
       imageUrl = uploadResult.url;
       imagencloudid = uploadResult.fileId;
 
-      // 3. Actualizar URL y fileId
+      // 3. ACTUALIZAR URL Y FILEID
+
       await pool.query(
         `UPDATE bakemonos
          SET imagenurl = $1, imagencloudid = $2
@@ -5613,19 +5634,25 @@ Nombre: ${nombre}
       );
     }
 
-    // 4. Responder con éxito
+    // 4. RESPONDER CON EXITO
+
     res.status(201).json({
       message: 'Bakemono creado exitosamente.',
       idpersonaje: newId,
       imagenurl: imageUrl,
-      imagencloudid
+      imagencloudid,
+      localizaciones: localizacionesSeguras
     });
 
   } catch (err) {
     console.error('Error al insertar el Bakemono:', err);
-    res.status(500).json({ error: 'Error al insertar el Bakemono.' });
+
+    res.status(500).json({
+      error: 'Error al insertar el Bakemono.'
+    });
   }
 });
+
 
 
 
